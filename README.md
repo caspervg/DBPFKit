@@ -1,10 +1,11 @@
 # DBPFKit
 
-C++23 utilities for reading SimCity 4 DBPF archives and the asset formats inside them (RUL0, FSH, S3D, LText, exemplars, QFS). Some tests and examples also live in this repo.
+C++23 utilities for reading SimCity 4 DBPF archives and the asset formats inside them (RUL0, RUL1, RUL2, network RULs, FSH, S3D, LText, exemplars, QFS). Some tests and examples also live in this repo.
 
 ## Build and Test
 
 ```
+git submodule update --init
 cmake -S . -B cmake-build-debug
 cmake --build cmake-build-debug
 ctest --test-dir cmake-build-debug --output-on-failure
@@ -14,8 +15,9 @@ Targets:
 
 - `DBPFKitLib` - static library with all parsers/helpers (public includes exported).
 - `DBPFKitTests` - Catch2 suite.
+- `DBPFKit` - small demo executable (`src/main.cpp`).
 
-Dependencies are fetched automatically via `FetchContent` (libsquish for DXT, mio for memory-mapped files, Catch2 for tests).
+Catch2 (tests) and inih (RUL0 INI parsing) are git submodules in `vendor/`. CMake fetches libsquish (DXT) and mio (memory-mapped files) with `FetchContent`.
 
 ## Using DBPFKit from another CMake project
 
@@ -26,7 +28,7 @@ include(FetchContent)
 
 FetchContent_Declare(
   DBPFKit
-  GIT_REPOSITORY https://github.com/your-org/DBPFKit.git
+  GIT_REPOSITORY https://github.com/caspervg/DBPFKit.git
   GIT_TAG        main   # pin to a tag/commit
 )
 FetchContent_MakeAvailable(DBPFKit)
@@ -73,8 +75,10 @@ for (const auto& entry : reader.GetIndex()) {
 
 High-level loaders follow the same pattern: `LoadRUL0()`, `LoadFSH(...)`, `LoadS3D(...)`, `LoadLText(...)`, and `ReadEntryData(...)` when you need raw bytes.
 
+RUL1 (Intersection Solutions), RUL2 (Override) and the individual network RUL files have no loader on `DBPF::Reader`. Read the entry with `ReadEntryData(...)` and give the bytes to `RUL1::Parse(...)`, `RUL2::Parse(...)` or `NetworkRUL::Parse(...)`.
+
 ## Repository Layout
 
 - `src/` - library sources/headers.
 - `tests/` - Catch2 runner.
-- `examples/` - small fixtures for RUL0, exemplars, and DAT slices.
+- `examples/` - small RUL0 fixtures.

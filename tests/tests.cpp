@@ -223,7 +223,8 @@ std::vector<uint8_t> BuildSimpleFsh() {
     return buffer;
 }
 
-std::vector<uint8_t> BuildDxtFsh(std::vector<uint8_t>& blocks, int& widthOut, int& heightOut) {
+std::vector<uint8_t> BuildDxtFsh(std::vector<uint8_t>& blocks, int& widthOut, int& heightOut,
+                                 uint8_t code = FSH::kCodeDXT1, int squishFlags = squish::kDxt1) {
     const int width = 4;
     const int height = 4;
     widthOut = width;
@@ -235,8 +236,8 @@ std::vector<uint8_t> BuildDxtFsh(std::vector<uint8_t>& blocks, int& widthOut, in
         255,   0, 255, 255,   0,   0,   0, 255
     };
 
-    blocks.resize(GetStorageRequirements(width, height, squish::kDxt1));
-    squish::CompressImage(source.data(), width, height, blocks.data(), squish::kDxt1);
+    blocks.resize(squish::GetStorageRequirements(width, height, squishFlags));
+    squish::CompressImage(source.data(), width, height, blocks.data(), squishFlags);
 
     const uint32_t headerSize = 16;
     const uint32_t directorySize = 8;
@@ -255,7 +256,7 @@ std::vector<uint8_t> BuildDxtFsh(std::vector<uint8_t>& blocks, int& widthOut, in
     WriteUInt32LE(buffer, 20, entryOffset);
 
     size_t cursor = entryOffset;
-    buffer[cursor++] = FSH::kCodeDXT1;
+    buffer[cursor++] = code;
     buffer[cursor++] = 0;
     buffer[cursor++] = 0;
     buffer[cursor++] = 0;
@@ -932,6 +933,23 @@ TEST_CASE("FSH reader decodes DXT1 bitmap") {
     std::vector<uint8_t> expected(width * height * 4);
     squish::DecompressImage(expected.data(), width, height, blocks.data(), squish::kDxt1);
     REQUIRE(rgba == expected);
+}
+
+TEST_CASE("FSH reader decodes DXT5 bitmap") {
+    std::vector<uint8_t> blocks;
+    int width = 0;
+    int height = 0;
+    auto buffer = BuildDxtFsh(blocks, width, height, FSH::kCodeDXT5, squish::kDxt5);
+    auto parsed = FSH::Reader::Parse(std::span<const uint8_t>(buffer.data(), buffer.size()));
+    REQUIRE(parsed.has_value());
+    auto bmp = parsed->entries.at(0).bitmaps.at(0);
+    std::vector<uint8_t> rgba;
+    REQUIRE(FSH::Reader::ConvertToRGBA8(bmp, rgba));
+    std::vector<uint8_t> expected(width * height * 4);
+    squish::DecompressImage(expected.data(), width, height, blocks.data(), squish::kDxt5);
+    REQUIRE(rgba == expected);
+    bmp.data.clear();
+    REQUIRE_FALSE(FSH::Reader::ConvertToRGBA8(bmp, rgba));
 }
 
 TEST_CASE("SafeSpanReader reads integral types in little-endian") {

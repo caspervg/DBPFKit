@@ -139,7 +139,8 @@ ParseExpected<Record> Reader::Parse(std::span<const uint8_t> buffer) {
         for (uint8_t mip = 0; mip <= entry.mipCount; ++mip) {
             uint16_t mipWidth = static_cast<uint16_t>(std::max<int>(1, *width >> mip));
             uint16_t mipHeight = static_cast<uint16_t>(std::max<int>(1, *height >> mip));
-            if ((entry.formatCode == kCodeDXT1 || entry.formatCode == kCodeDXT3) &&
+            if ((entry.formatCode == kCodeDXT1 || entry.formatCode == kCodeDXT3 ||
+                 entry.formatCode == kCodeDXT5) &&
                 (mipWidth % 4 != 0 || mipHeight % 4 != 0)) {
                 break;
             }
@@ -181,7 +182,7 @@ ParseExpected<Record> Reader::Parse(std::span<const uint8_t> buffer) {
 }
 
 bool Reader::ConvertToRGBA8(const Bitmap& bitmap, std::vector<uint8_t>& outRGBA) {
-    if (bitmap.width == 0 || bitmap.height == 0) {
+    if (bitmap.width == 0 || bitmap.height == 0 || bitmap.data.size() < bitmap.ExpectedDataSize()) {
         return false;
     }
 

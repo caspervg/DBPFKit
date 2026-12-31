@@ -63,7 +63,7 @@ struct Bitmap {
             const uint32_t blocksHigh = std::max<uint32_t>(1, (height + 3) / 4);
             return blocksWide * blocksHigh * 8;
         }
-        if (code == kCodeDXT3) {
+        if (code == kCodeDXT3 || code == kCodeDXT5) {
             const uint32_t blocksWide = std::max<uint32_t>(1, (width + 3) / 4);
             const uint32_t blocksHigh = std::max<uint32_t>(1, (height + 3) / 4);
             return blocksWide * blocksHigh * 16;
